@@ -134,8 +134,10 @@ Brings a repo set up earlier to the current templates.
 ## 2. Ask
 
 The rules below decide which options are pre-selected. Ask with AskUserQuestion,
-`multiSelect: true`, one
-question per group. Append " (Recommended)" to the label of each pre-selected option. Hide
+`multiSelect: true`. Pack the remaining options, in table order, into as few questions as
+possible, with 2 to 4 options each, the limits of AskUserQuestion. Name the groups of the
+options in the question text. A single remaining option is a single-select question with
+the options Add and Skip. Append " (Recommended)" to the label of each pre-selected option. Hide
 an option only when it is already set up, when its layer does not apply, or when GitHub
 does not offer it for the repo (403 in step 1). List the options already set up as
 "present" in the question text.
@@ -165,9 +167,6 @@ For a new repo with code expected, ask first one single-select question "Project
 
 Ruff, shellcheck, zizmor and the `uv-lock` hook run through pre-commit. Selecting one of
 them selects pre-commit.
-
-AskUserQuestion allows 4 options per question. Split a group across two questions when it
-has more than 4 applicable options.
 
 When no license file exists, ask one single-select question "License" with the repo
 visibility in the question text:
