@@ -180,7 +180,9 @@ this machine, or `settings.json` committed for all contributors). Default:
 
 ## 3. Apply
 
-Apply selected tools in this order. Read each existing file before changing it. Merge into
+Apply selected tools in this order. This step writes files and settings and runs no checks:
+[Publish](#4-publish) runs them once every file exists. Read each existing file before
+changing it. Merge into
 existing config instead of overwriting it. Resolve current versions at run time; do not use
 versions from memory:
 - pre-commit hooks: `uvx pre-commit autoupdate`.
@@ -214,8 +216,8 @@ versions from memory:
 - Ruff runs from the `ruff-pre-commit` hooks. Do not add it as a project dependency.
 - Commit hooks report findings and leave files unchanged. Fixes run from the manual stage:
   `uvx pre-commit run ruff-fix --hook-stage manual --all-files`, then
-  `uvx pre-commit run ruff-format-fix --hook-stage manual --all-files`. The
-  [pre-commit](#pre-commit) section runs them once `.pre-commit-config.yaml` exists.
+  `uvx pre-commit run ruff-format-fix --hook-stage manual --all-files`. [Publish](#4-publish)
+  runs them.
 
 ### Type checker (Python)
 - `[tool.pyright]` in `pyproject.toml` with `typeCheckingMode = "standard"`.
@@ -245,10 +247,7 @@ versions from memory:
     `ruff-lint` reports remaining findings. Delete the wrapper when nothing calls it.
 - The gitleaks hook scans staged changes. It checks local commits and passes without a scan
   in CI. GitHub push protection is the server-side secret check.
-- Run `uvx pre-commit autoupdate` and `uvx pre-commit install`. With Ruff, run the
-  `ruff-fix` and `ruff-format-fix` runs of the [Ruff](#ruff-python) section on all files.
-  Then run `uvx pre-commit run --all-files`. Report remaining findings; do not hand-fix them
-  unless asked.
+- Run `uvx pre-commit autoupdate` and `uvx pre-commit install`.
 
 ### GitHub Actions CI
 - `templates/ci.yml`. The `uv project` block for a uv project, with `TEST_COMMAND` such as
@@ -388,8 +387,12 @@ Runs after all tools are applied and before CLAUDE.md.
 
 ## 4. Publish
 
-- Run each check locally: `uvx pre-commit run --all-files`, the tests, the type checker.
-  Fix failures before the first commit.
+- Stage every file: `git add -A`. pre-commit checks only the files git tracks, and
+  `.gitignore` keeps caches and `.venv/` out.
+- With Ruff, run the `ruff-fix` and `ruff-format-fix` runs of the [Ruff](#ruff-python)
+  section on all files, then `git add -A`.
+- Run `uvx pre-commit run --all-files`, the tests and the type checker. Fix failures in the
+  files this run wrote. Report findings in existing code; do not hand-fix them unless asked.
 - Commit with the `commit-properly` skill, one commit per tool, on a branch.
 - Push the branch and open a pull request. Wait for CI. Fix failures in the same branch.
 
