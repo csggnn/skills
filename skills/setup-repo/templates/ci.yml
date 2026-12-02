@@ -51,6 +51,5 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           npx openspec update --force > /dev/null
-          git status --porcelain -- .claude
-          test -z "$(git status --porcelain -- .claude)"
+          git diff --exit-code -- .claude
       # end block

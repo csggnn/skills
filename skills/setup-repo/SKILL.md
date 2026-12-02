@@ -237,6 +237,8 @@ versions from memory:
   `uv run pytest`. The type checker step goes in that block when selected.
 - A podman project runs its tests in a second job, described in [podman](#podman). Replace a
   lint workflow that duplicates a pre-commit hook with the `check` job.
+- Every job has `timeout-minutes: 30`. The GitHub default is 6 hours, so a hung test would
+  use 6 hours of the Actions minutes of a private repo.
 - A hook that cannot run in CI is listed in `env: SKIP:` of the pre-commit step, with an
   `# exception:` comment.
 - Pin every `uses:` in every workflow to a commit hash with the tag as a comment:
@@ -244,9 +246,10 @@ versions from memory:
   the commit of the latest release; run CI before merging that upgrade.
 
 ### podman (podman project)
-- A second job of `ci.yml`, with an `# exception:` comment: check out the code with
-  `persist-credentials: false`, build the image with `podman build`, and run `TEST_COMMAND`
-  in it with `podman run`, the checkout bind-mounted as the working directory.
+- A second job of `ci.yml`, with an `# exception:` comment and `timeout-minutes: 30`: check
+  out the code with `persist-credentials: false`, build the image with `podman build`, and
+  run `TEST_COMMAND` in it with `podman run`, the checkout bind-mounted as the working
+  directory.
 - The CI job builds and runs the image without the compose file. A compose file holds local
   mounts, such as API key folders under `$HOME`, that CI does not have.
 - pyright, when selected, runs in the same job and image.
