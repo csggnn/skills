@@ -275,7 +275,7 @@ versions from memory:
 ### Dependabot
 - `templates/dependabot.yml`, one entry per ecosystem present. These version updates run
   weekly with a 7-day cooldown.
-- Dependabot alerts and security updates, set in [GitHub settings](#github-settings-outward-facing-confirm-before-each).
+- Dependabot alerts and security updates, set in [GitHub settings](#github-settings-outward-facing-one-confirmation).
   A security update opens a pull request when a vulnerability in a dependency is published.
 - `templates/dependabot-automerge.yml`. On each push to a Dependabot pull request it enables
   auto-merge for a minor or patch update and disables it for any other update or failed
@@ -393,10 +393,15 @@ Runs after all tools are applied and before CLAUDE.md.
 - Commit with the `commit-properly` skill, one commit per tool, on a branch.
 - Push the branch and open a pull request. Wait for CI. Fix failures in the same branch.
 
-### GitHub settings (outward-facing, confirm before each)
+### GitHub settings (outward-facing, one confirmation)
+After the CI jobs have run once, list the settings below that are not set yet, each with
+what it changes, and ask one confirmation for all of them. Apply them after the
+confirmation. When the user declines, apply none, list them as manual steps, and state that
+Dependabot pull requests need a manual merge.
+
 - Secret scanning and push protection:
   `gh api -X PATCH repos/{owner}/{repo} -f security_and_analysis[secret_scanning][status]=enabled -f security_and_analysis[secret_scanning_push_protection][status]=enabled`.
-- Branch protection, after the CI jobs have run once, so their check names exist. Require
+- Branch protection. The CI jobs have run once, so their check names exist. Require
   each CI job that runs on every pull request, pull requests before merge, and the same
   rules for administrators:
   ```
@@ -409,12 +414,11 @@ Runs after all tools are applied and before CLAUDE.md.
   ```
   A job limited by `paths:` cannot be required: a pull request that skips it never merges.
 - Allow auto-merge.
-- Allow merge commits, when `allow_merge_commit` is false.
+- Allow merge commits, when `allow_merge_commit` is false:
+  `gh api -X PATCH repos/{owner}/{repo} -F allow_merge_commit=true`.
   `dependabot-automerge.yml` merges with `gh pr merge --merge`, and `openspec-regenerate.yml`
-  relies on the merge commit. Ask the user, because the setting also changes the merge
-  options for every other pull request:
-  `gh api -X PATCH repos/{owner}/{repo} -F allow_merge_commit=true`. When the user declines,
-  skip `dependabot-automerge.yml` and state that Dependabot pull requests need a manual merge.
+  relies on the merge commit. The confirmation states that the setting also changes the
+  merge options of every other pull request.
 - Dependabot alerts and security updates:
   `gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts`, then
   `gh api -X PUT repos/{owner}/{repo}/automated-security-fixes`.
