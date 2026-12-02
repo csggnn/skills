@@ -94,7 +94,9 @@ Collect these facts. Do not modify anything in this step.
   `COPYING*`, the `license` field in `pyproject.toml` or `package.json`.
 - GitHub settings: `gh api repos/{owner}/{repo} -q '{auto_merge: .allow_auto_merge, security: .security_and_analysis}'`
   and `gh api repos/{owner}/{repo}/branches/{default}/protection` (404: none; 403: needs a
-  public repo or GitHub Pro).
+  public repo or GitHub Pro). Dependabot alerts: `gh api repos/{owner}/{repo}/vulnerability-alerts`
+  (204: on; 404: off). Dependabot security updates:
+  `gh api repos/{owner}/{repo}/automated-security-fixes -q .enabled`.
 
 Print a short table of the findings.
 
@@ -258,7 +260,10 @@ versions from memory:
   `requirements*.txt`.
 
 ### Dependabot
-- `templates/dependabot.yml`, one entry per ecosystem present.
+- `templates/dependabot.yml`, one entry per ecosystem present. These version updates run
+  weekly with a 7-day cooldown.
+- Dependabot alerts and security updates, set in [GitHub settings](#github-settings-outward-facing-confirm-before-each).
+  A security update opens a pull request when a vulnerability in a dependency is published.
 - `templates/dependabot-automerge.yml`. On each push to a Dependabot pull request it enables
   auto-merge for a minor or patch update and disables it for any other update or failed
   metadata. It is the only workflow that sets auto-merge.
@@ -383,6 +388,9 @@ Runs after all tools are applied and before CLAUDE.md.
   ```
   A job limited by `paths:` cannot be required: a pull request that skips it never merges.
 - Allow auto-merge, when Dependabot is selected.
+- Dependabot alerts and security updates, when Dependabot is selected:
+  `gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts`, then
+  `gh api -X PUT repos/{owner}/{repo}/automated-security-fixes`.
 
 ## 5. Verify and report
 
