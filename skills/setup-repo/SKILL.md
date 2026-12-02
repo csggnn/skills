@@ -156,6 +156,9 @@ For a new repo with code expected, ask first one single-select question "Project
   for the defaults below.
 - No Python: base layer only.
 
+Ruff, shellcheck, zizmor and the `uv-lock` hook run through pre-commit. Selecting one of
+them selects pre-commit.
+
 AskUserQuestion allows 4 options per question. Split a group across two questions when it
 has more than 4 applicable options.
 
