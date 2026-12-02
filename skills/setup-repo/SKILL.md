@@ -110,17 +110,18 @@ Print a short table of the findings.
 Brings a repo set up earlier to the current templates.
 
 1. Run step 1.
-2. Compare each template with its repo file. Ignore versions: Dependabot owns them.
-   Classify each difference:
-   - In the template, missing from the repo: add it.
-   - In the repo, missing from the template, with an `# exception:` comment: keep it.
-   - In the repo, missing from the template, without an `# exception:` comment: ask whether
-     to remove it or keep it with an `# exception:` comment.
+2. Compare each template whose layer applies with its repo file. Ignore versions:
+   Dependabot owns them.
+   - Repo file missing: ask whether to add it, as in step 2, with no option pre-selected.
+     A missing file can belong to a tool the user declined earlier.
+   - Repo file present, content in the template and missing from the repo: add it.
+   - Repo file present, content in the repo and missing from the template, with an
+     `# exception:` comment: keep it.
+   - Repo file present, content in the repo and missing from the template, without an
+     `# exception:` comment: ask whether to remove it or keep it with an `# exception:`
+     comment.
 3. Add missing Dependabot ecosystems of the tools present, and the GitHub settings of
-   step 4 that are not set. Ask about each tool whose template is missing from the repo
-   and whose layer applies, with the questions of step 2 limited to those tools and every
-   option off by default. A missing template can be a tool the user declined earlier, so
-   it is added only when the user selects it.
+   step 4 that are not set.
 4. Update the callers of hooks whose id or stage changed in the template, found in step 1.
    A call to `ruff-check` or `ruff-format` by id runs the report-only hooks and fixes
    nothing. Replace it with the `ruff-fix`, `ruff-format-fix` and `ruff-lint` runs of the
