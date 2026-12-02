@@ -232,6 +232,8 @@ versions from memory:
     `uvx pre-commit run ruff-lint --files "$file"`. The fix runs exit 1 when they modify the
     file or when findings remain, so the hook ignores their exit status. The exit status of
     `ruff-lint` reports remaining findings. Delete the wrapper when nothing calls it.
+- The gitleaks hook scans staged changes. It checks local commits and passes without a scan
+  in CI. GitHub push protection is the server-side secret check.
 - Run `uvx pre-commit autoupdate` and `uvx pre-commit install`. With Ruff, run the
   `ruff-fix` and `ruff-format-fix` runs of the [Ruff](#ruff-python) section on all files.
   Then run `uvx pre-commit run --all-files`. Report remaining findings; do not hand-fix them
@@ -278,6 +280,9 @@ versions from memory:
 
 ### CodeRabbit
 - `templates/coderabbit.yaml`.
+- CodeRabbit skips automatic reviews in repositories with fewer than 10 stars. A comment
+  `@coderabbitai review` on the pull request triggers a review. The Documentation section
+  states this command when CodeRabbit is selected.
 - Check installation: `gh api repos/{owner}/{repo}/installation` fails without app admin
   rights, so ask the user instead. If the app is not installed, give the link
   `https://github.com/apps/coderabbitai/installations/new` and state that selecting
@@ -357,8 +362,8 @@ Runs after all tools are applied and before CLAUDE.md.
   - Commands that apply Ruff fixes and formatting, when Ruff is selected: the `ruff-fix` and
     `ruff-format-fix` runs from the Ruff section.
   - What CI runs and on which events, and the required checks.
-  - Other automation in use, one line each: Dependabot, CodeRabbit, OpenSpec,
-    simplicity-rules.
+  - Other automation in use, one line each: Dependabot, CodeRabbit with its
+    `@coderabbitai review` trigger, OpenSpec, simplicity-rules.
 - Match the target file's heading levels, tone and formatting. Reuse the commands from the
   config files; do not invent commands.
 - Describe only tools that are present after this run. If the target already describes CI,
