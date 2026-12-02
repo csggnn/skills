@@ -61,7 +61,7 @@ The marker lines are not written.
 ## Mode
 
 - **Sync** when the repo has `.pre-commit-config.yaml` and `.github/workflows/ci.yml`
-  with a `check` job. Skip step 2 and run [Sync](#sync).
+  with a `check` job. Run [Sync](#sync).
 - **Setup** otherwise. Run steps 1 to 5.
 
 ## 1. Detect
@@ -111,8 +111,11 @@ Brings a repo set up earlier to the current templates.
    - In the repo, missing from the template, with an `# exception:` comment: keep it.
    - In the repo, missing from the template, without an `# exception:` comment: ask whether
      to remove it or keep it with an `# exception:` comment.
-3. Add missing Dependabot ecosystems, missing templates whose tool applies, and the
-   GitHub settings of step 4 that are not set.
+3. Add missing Dependabot ecosystems of the tools present, and the GitHub settings of
+   step 4 that are not set. Ask about each tool whose template is missing from the repo
+   and whose layer applies, with the questions of step 2 limited to those tools and every
+   option off by default. A missing template can be a tool the user declined earlier, so
+   it is added only when the user selects it.
 4. Update the callers of hooks whose id or stage changed in the template, found in step 1.
    A call to `ruff-check` or `ruff-format` by id runs the report-only hooks and fixes
    nothing. Replace it with the `ruff-fix`, `ruff-format-fix` and `ruff-lint` runs of the
