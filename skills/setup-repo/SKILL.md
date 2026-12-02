@@ -83,6 +83,8 @@ Collect these facts. Do not modify anything in this step.
   with the service that runs the tests.
 - Test command: from CI workflows, `README*`, `CLAUDE.md`, `pyproject.toml`.
 - Code expected: true unless the repo holds only docs, data or config, or the user said so.
+- New repo: no code files and no language manifest. Step 2 asks whether it is a Python
+  project.
 - Existing setup: `.github/workflows/` (and each `uses:` that is not a 40-character commit
   hash), `.pre-commit-config.yaml`, `git config core.hooksPath` and its folder, scripts that
   wrap a linter (e.g. `scripts/ruff.sh`), `.claude/settings*.json` hooks and scripts that
@@ -141,6 +143,11 @@ options whose layer or precondition does not match.
 | Hygiene | `.editorconfig` + `.gitignore` | missing |
 | Hygiene | GitHub secret scanning + push protection | public GitHub repo |
 
+For a new repo with code expected, ask first one single-select question "Project type":
+- Python (Recommended): a uv package created by `uv init --package`. The repo is a uv project
+  for the defaults below.
+- No Python: base layer only.
+
 AskUserQuestion allows 4 options per question. Split a group across two questions when it
 has more than 4 applicable options.
 
@@ -164,6 +171,11 @@ versions from memory:
 - A GitHub Action: latest tag `gh release view -R <owner>/<action> --json tagName -q .tagName`,
   its commit `gh api repos/<owner>/<action>/commits/<tag> -q .sha`.
 - PyPI and npm packages: `uv add`, `npm install`, `npm view <package> version`.
+
+### New Python project
+- `uv init --package`. It creates `pyproject.toml`, `src/<name>/__init__.py` and
+  `.python-version`.
+- `uv lock`.
 
 ### Ruff (Python)
 - Configuration in `pyproject.toml`, or `ruff.toml` when the repo has no `pyproject.toml`.
@@ -190,7 +202,9 @@ versions from memory:
   [podman](#podman).
 
 ### pytest (uv project)
-- `uv add --dev pytest`. Create `tests/test_smoke.py` importing the package.
+- `uv add --dev pytest`. Create `tests/test_smoke.py` importing the package, e.g. the
+  `src/<name>` package of a new Python project. pytest exits with code 5 when it collects no
+  tests, so the smoke test keeps CI passing before the first real test exists.
 
 ### pre-commit
 - `templates/pre-commit-config.yaml`, with the Ruff, shellcheck and zizmor blocks when
