@@ -112,8 +112,11 @@ Brings a repo set up earlier to the current templates.
 1. Run step 1.
 2. Compare each template whose layer applies with its repo file. Ignore versions:
    Dependabot owns them.
-   - Repo file missing: ask whether to add it, as in step 2, with no option pre-selected.
-     A missing file can belong to a tool the user declined earlier.
+   - Repo files missing: group them by the tool they belong to and ask once per tool, as in
+     step 2, with no option pre-selected. A tool with none of its files in the repo is
+     offered as the whole tool, set up as in step 3; the user can have declined it earlier.
+     A tool with some of its files present is offered its missing files, e.g. Dependabot
+     without `dependabot-automerge.yml`.
    - Repo file present, content in the template and missing from the repo: add it.
    - Repo file present, content in the repo and missing from the template, with an
      `# exception:` comment: keep it.
