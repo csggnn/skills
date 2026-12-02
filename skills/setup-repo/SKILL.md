@@ -175,9 +175,9 @@ visibility in the question text:
   distribution without written permission from the copyright holder.
 - No license file.
 
-Ask one follow-up only when needed: the simplicity-rules scope (`settings.local.json` for
-this machine, or `settings.json` committed for all contributors). Default:
-`settings.local.json`.
+Ask one follow-up only when needed: the simplicity-rules scope, `local` (this repo on this
+machine, `.claude/settings.local.json`) or `project` (this repo for all contributors,
+`.claude/settings.json`, committed). Default: `local`.
 
 ## 3. Apply
 
@@ -321,9 +321,8 @@ OpenSpec is a pinned dev dependency. Dependabot bumps it and CI regenerates its 
 
 ### simplicity-rules plugin
 - If `claude plugin marketplace list` lacks it: `claude plugin marketplace add csggnn/simplicity-rules`.
-- If not installed: `claude plugin install simplicity-rules@simplicity-rules`.
-- Merge into the chosen settings file:
-  `{"enabledPlugins": {"simplicity-rules@simplicity-rules": true}}`.
+- `claude plugin install simplicity-rules@simplicity-rules --scope <local|project>`, with
+  the scope the user chose. The default scope, `user`, enables the plugin in every project.
 - Run the plugin's `scripts/check-versions.sh` and report mismatches.
 - Requires uv. Install uv first if missing, after asking.
 
