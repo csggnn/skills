@@ -191,8 +191,8 @@ versions from memory:
 - PyPI and npm packages: `uv add`, `npm install`, `npm view <package> version`.
 
 ### New Python project
-- `uv init --package`. It creates `pyproject.toml`, `src/<name>/__init__.py` and
-  `.python-version`.
+- `uv init --package --author-from none`. It creates `pyproject.toml` without an
+  `authors` field, `src/<name>/__init__.py` and `.python-version`.
 - `uv lock`.
 
 ### Python version (uv project)
