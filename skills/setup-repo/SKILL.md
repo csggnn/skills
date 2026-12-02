@@ -383,6 +383,8 @@ Runs after all tools are applied and before CLAUDE.md.
 
 ## 4. Publish
 
+- Run each check locally: `uvx pre-commit run --all-files`, the tests, the type checker.
+  Fix failures before the first commit.
 - Commit with the `commit-properly` skill, one commit per tool, on a branch.
 - Push the branch and open a pull request. Wait for CI. Fix failures in the same branch.
 
@@ -412,9 +414,8 @@ Runs after all tools are applied and before CLAUDE.md.
   `gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts`, then
   `gh api -X PUT repos/{owner}/{repo}/automated-security-fixes`.
 
-## 5. Verify and report
+## 5. Report
 
-- Run each check locally: `uvx pre-commit run --all-files`, the tests, the type checker.
 - Print a table: tool, status (added / present / skipped / failed), files touched.
 - Name the doc file and section that holds the CI description.
 - List manual steps left to the user (CodeRabbit app install, secrets, first Dependabot
