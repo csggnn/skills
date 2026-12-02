@@ -75,9 +75,14 @@ Collect these facts. Do not modify anything in this step.
 - Python: `pyproject.toml`, `setup.py` or `*.py` files.
 - Shell: `*.sh` files.
 - Python environment, as defined in [Layers](#layers): uv project (run `uv lock` when
-  `uv.lock` is missing) or podman project. A Python repo that is neither: offer to make it a
-  uv project (`uv init --bare` when `pyproject.toml` is missing, `uv add -r <file>` for each
-  `requirements*.txt`, `uv lock`). Stop when the user declines.
+  `uv.lock` is missing) or podman project. A Python repo that is neither: stop, and list the
+  migration to a uv project for the user to do before running the skill again:
+  - `pyproject.toml`, e.g. `uv init --bare`.
+  - Runtime dependencies: `uv add -r requirements.txt`. Dev dependencies, e.g.
+    `requirements-dev.txt`: `uv add --dev -r <file>`.
+  - Tests that import the code: an installed package (a `[build-system]` in
+    `pyproject.toml`) or `pythonpath` in `[tool.pytest.ini_options]`.
+  - `uv run pytest` passes. The `requirements*.txt` files are deleted.
 - Container files of a podman project: each `Containerfile` and `Dockerfile` and the folders
   that hold them, and the compose file (`compose.yml`, `compose.yaml`, `docker-compose.yml`)
   with the service that runs the tests.
