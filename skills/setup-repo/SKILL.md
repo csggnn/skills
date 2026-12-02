@@ -1,7 +1,8 @@
 ---
 name: setup-repo
-description: Set up CI and development tools in a new or existing repository after asking which ones to add, or sync a repository set up earlier with the current templates
-argument-hint: [path to repo, default current directory]
+description: Set up or sync CI and dev tooling in a GitHub repository, with support for Python projects on uv or podman
+argument-hint: "[repo-path, default: cwd]"
+disable-model-invocation: true
 ---
 Set up CI and development tools in the target repository. The target is `$ARGUMENTS` or the
 current directory.
@@ -10,9 +11,10 @@ current directory.
 
 - `.pre-commit-config.yaml` defines every check that reads files as text: hygiene, Ruff,
   shellcheck, gitleaks, zizmor. Local commits and CI run the same file.
-- Checks that import or run the project's code (tests, type checker, the app) run in the
-  project environment: `uv run` for a uv project, the repo's container for a containerized
-  repo. pre-commit runs neither.
+- Checks that need the project's installed dependencies run in the project environment:
+  `uv run` for a uv project, the podman image for a podman project. Tests and the app run
+  the code. The type checker reads the code and resolves its imports against the installed
+  packages. pre-commit runs none of them.
 - Every version is pinned and Dependabot updates it: GitHub Actions by commit hash, pre-commit
   hooks by `rev`, packages by lockfile, OpenSpec by `package.json`.
 - Every update reaches the default branch through a pull request that passes the required CI
@@ -21,6 +23,19 @@ current directory.
   files. A repo-specific deviation from a template carries a comment that starts with
   `# exception:` and states its reason.
 - uv and pre-commit run at their latest release. The hooks and lockfiles they run are pinned.
+
+## Layers
+
+| Layer | Applies to | Adds |
+|---|---|---|
+| Base | every repo | pre-commit (hygiene hooks, gitleaks, shellcheck, zizmor), CI `check` job, actions pinned by hash, Dependabot, branch protection, auto-merge, secret scanning, `.editorconfig`, `.gitignore`, license, docs, CLAUDE.md; optional CodeRabbit, OpenSpec, simplicity-rules |
+| Python | repos with Python code | Ruff, pytest, optional pyright |
+| podman | Python repos whose tests run in a container | a CI job that builds the image with podman and runs the tests in it |
+
+A Python repo runs its code in one environment:
+- **uv project**: `uv.lock`, `[tool.uv]` or the `uv_build` backend in `pyproject.toml`.
+- **podman project**: a `Containerfile` or `Dockerfile`, and a statement in the docs or CI
+  that the tests run in the container.
 
 ## Templates
 
@@ -54,16 +69,18 @@ The marker lines are not written.
 Collect these facts. Do not modify anything in this step.
 
 - Git state: `git rev-parse --show-toplevel`, `git remote -v`, current branch.
-  No git repo: offer `git init`.
 - GitHub remote: `gh repo view --json nameWithOwner,visibility,defaultBranchRef`.
-- Languages, from manifests and file extensions:
-  `pyproject.toml`, `setup.py`, `*.py` → Python.
-  `package.json`, `*.ts`, `*.js` → JS/TS.
-  `go.mod` → Go. `Cargo.toml` → Rust. `*.sh` → shell.
-- Package manager: `uv.lock`, `[tool.uv]` or the `uv_build` backend in `pyproject.toml` → uv
-  (run `uv lock` when `uv.lock` is missing). `requirements*.txt` otherwise → pip.
-- Container: `Dockerfile`, `Containerfile`, `docker-compose.yml`, `compose.yml`, and a
-  statement in the docs that tests or the app run in a container.
+  No git repo or no GitHub remote: stop and state that the skill requires a GitHub
+  repository.
+- Python: `pyproject.toml`, `setup.py` or `*.py` files.
+- Shell: `*.sh` files.
+- Python environment, as defined in [Layers](#layers): uv project (run `uv lock` when
+  `uv.lock` is missing) or podman project. A Python repo that is neither: offer to make it a
+  uv project (`uv init --bare` when `pyproject.toml` is missing, `uv add -r <file>` for each
+  `requirements*.txt`, `uv lock`). Stop when the user declines.
+- Container files of a podman project: each `Containerfile` and `Dockerfile` and the folders
+  that hold them, and the compose file (`compose.yml`, `compose.yaml`, `docker-compose.yml`)
+  with the service that runs the tests.
 - Test command: from CI workflows, `README*`, `CLAUDE.md`, `pyproject.toml`.
 - Code expected: true unless the repo holds only docs, data or config, or the user said so.
 - Existing setup: `.github/workflows/` (and each `uses:` that is not a 40-character commit
@@ -104,23 +121,22 @@ Brings a repo set up earlier to the current templates.
 Compute defaults from the rules below. Ask with AskUserQuestion, `multiSelect: true`, one
 question per group. Append " (Recommended)" to the label of each default-on option. Skip
 options that are already set up and list them as "present" in the question text. Skip
-options whose language or precondition does not match.
+options whose layer or precondition does not match.
 
 | Group | Tool | Default on when |
 |---|---|---|
-| Review & AI | CodeRabbit | GitHub remote exists |
+| Review & AI | CodeRabbit | always |
 | Review & AI | OpenSpec | code expected |
-| Review & AI | simplicity-rules plugin | Python, or no language detected |
+| Review & AI | simplicity-rules plugin | always |
 | Review & AI | CLAUDE.md via `/init` | code exists and no CLAUDE.md |
 | Checks | pre-commit (hygiene hooks, gitleaks) | always |
-| Checks | Ruff (lint + format) | Python, or no language detected |
+| Checks | Ruff (lint + format) | Python |
 | Checks | shellcheck | shell scripts exist |
-| Checks | Type checker (pyright) | off |
-| Checks | pytest scaffold | Python, uv project and no tests directory |
-| Checks | Language linter for non-Python (Biome, golangci-lint, clippy) | matching language |
-| CI | GitHub Actions CI workflow | GitHub remote exists |
-| CI | zizmor and actions pinned by hash | workflows exist or CI selected |
-| CI | Dependabot | GitHub remote exists |
+| Checks | Type checker (pyright) | off; Python only |
+| Checks | pytest scaffold | uv project and no tests directory |
+| CI | GitHub Actions CI workflow | always |
+| CI | zizmor and actions pinned by hash | always |
+| CI | Dependabot | always |
 | CI | Branch protection requiring CI | public repo, or private repo on GitHub Pro |
 | Hygiene | `.editorconfig` + `.gitignore` | missing |
 | Hygiene | GitHub secret scanning + push protection | public GitHub repo |
@@ -149,7 +165,7 @@ versions from memory:
   its commit `gh api repos/<owner>/<action>/commits/<tag> -q .sha`.
 - PyPI and npm packages: `uv add`, `npm install`, `npm view <package> version`.
 
-### Ruff
+### Ruff (Python)
 - Configuration in `pyproject.toml`, or `ruff.toml` when the repo has no `pyproject.toml`.
   Keep an existing configuration. A new one:
   ```toml
@@ -168,12 +184,12 @@ versions from memory:
   `uvx pre-commit run ruff-format-fix --hook-stage manual --all-files`. The
   [pre-commit](#pre-commit) section runs them once `.pre-commit-config.yaml` exists.
 
-### Type checker
-- uv project: `uv add --dev pyright`, `[tool.pyright]` with `typeCheckingMode = "standard"`,
-  and a CI step `uv run pyright`. Containerized repo: a CI step that runs pyright in the
-  container.
+### Type checker (Python)
+- `[tool.pyright]` in `pyproject.toml` with `typeCheckingMode = "standard"`.
+- uv project: `uv add --dev pyright` and a CI step `uv run pyright`. podman project: see
+  [podman](#podman).
 
-### pytest
+### pytest (uv project)
 - `uv add --dev pytest`. Create `tests/test_smoke.py` importing the package.
 
 ### pre-commit
@@ -192,21 +208,31 @@ versions from memory:
     file or when findings remain, so the hook ignores their exit status. The exit status of
     `ruff-lint` reports remaining findings. Delete the wrapper when nothing calls it.
 - Run `uvx pre-commit autoupdate` and `uvx pre-commit install`. With Ruff, run the
-  `ruff-fix` and `ruff-format-fix` runs of the [Ruff](#ruff) section on all files.
+  `ruff-fix` and `ruff-format-fix` runs of the [Ruff](#ruff-python) section on all files.
   Then run `uvx pre-commit run --all-files`. Report remaining findings; do not hand-fix them
   unless asked.
 
 ### GitHub Actions CI
 - `templates/ci.yml`. The `uv project` block for a uv project, with `TEST_COMMAND` such as
   `uv run pytest`. The type checker step goes in that block when selected.
-- A containerized repo runs its tests in a second job of `ci.yml` that builds the container,
-  with an `# exception:` comment. Replace a lint workflow that duplicates a pre-commit hook
-  with the `check` job.
+- A podman project runs its tests in a second job, described in [podman](#podman). Replace a
+  lint workflow that duplicates a pre-commit hook with the `check` job.
 - A hook that cannot run in CI is listed in `env: SKIP:` of the pre-commit step, with an
   `# exception:` comment.
 - Pin every `uses:` in every workflow to a commit hash with the tag as a comment:
   `uses: actions/checkout@<sha> # v7.0.1`. A major-version tag such as `@v4` is pinned to
   the commit of the latest release; run CI before merging that upgrade.
+
+### podman (podman project)
+- A second job of `ci.yml`, with an `# exception:` comment: check out the code with
+  `persist-credentials: false`, build the image with `podman build`, and run `TEST_COMMAND`
+  in it with `podman run`, the checkout bind-mounted as the working directory.
+- The CI job builds and runs the image without the compose file. A compose file holds local
+  mounts, such as API key folders under `$HOME`, that CI does not have.
+- pyright, when selected, runs in the same job and image.
+- Dependabot: the `docker` entry with `directories:` listing each folder that holds a
+  `Containerfile` or `Dockerfile`, and the `pip` entry when the image installs from
+  `requirements*.txt`.
 
 ### Dependabot
 - `templates/dependabot.yml`, one entry per ecosystem present.
@@ -256,7 +282,8 @@ OpenSpec is a pinned dev dependency. Dependabot bumps it and CI regenerates its 
 
 ### Hygiene files
 - `templates/editorconfig` as `.editorconfig`.
-- `.gitignore`: language template entries plus `.env`, `.venv/`, `.claude/settings.local.json`.
+- `.gitignore`: Python template entries for a Python repo, plus `.env`, `.venv/`,
+  `.claude/settings.local.json`.
 
 ### License
 - Copyright holder: `git config user.name`, confirmed with the user. Year: current year.
@@ -288,11 +315,14 @@ Runs after all tools are applied and before CLAUDE.md.
   4. A new `README.md` with the repo name and that section.
 - Write a short section, at most about 20 lines:
   - Development requirements, one line each: uv (pre-commit and its hooks), Node.js
-    (OpenSpec), the container runtime when tests run in a container. A user who only runs
+    (OpenSpec), podman for a podman project. A user who only runs
     the project does not need them; keep the user setup separate.
   - One-time setup commands, e.g. `uvx pre-commit install`, `uv sync`,
     `npm ci --ignore-scripts`.
   - Command that runs all local checks, e.g. `uvx pre-commit run --all-files`.
+  - Command that runs the tests in the container, for a podman project: through the compose
+    service when the repo has a compose file, e.g. `podman-compose exec <service> <test
+    command>`, otherwise the `podman build` and `podman run` commands of the CI job.
   - Commands that apply Ruff fixes and formatting, when Ruff is selected: the `ruff-fix` and
     `ruff-format-fix` runs from the Ruff section.
   - What CI runs and on which events, and the required checks.
