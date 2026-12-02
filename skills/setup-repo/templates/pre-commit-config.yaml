@@ -21,17 +21,20 @@ repos:
       # Commits and CI: report only.
       - id: ruff-check
         alias: ruff-lint
+        name: ruff lint
         args: [--no-fix, --output-format=concise]
       - id: ruff-format
-        alias: ruff-format-lint
+        name: ruff format check
         args: [--check]
       # Fixes: run on request with --hook-stage manual.
       - id: ruff-check
         alias: ruff-fix
+        name: ruff fix
         args: [--fix]
         stages: [manual]
       - id: ruff-format
         alias: ruff-format-fix
+        name: ruff format fix
         stages: [manual]
   # end block
   # block: shellcheck
