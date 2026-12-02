@@ -92,7 +92,7 @@ Collect these facts. Do not modify anything in this step.
   `.coderabbit.yaml`, `openspec/`, `package.json`, `[tool.ruff]` or `ruff.toml`,
   `.editorconfig`, `.gitignore`, `.github/dependabot.yml`, `CLAUDE.md`, `LICENSE*`,
   `COPYING*`, the `license` field in `pyproject.toml` or `package.json`.
-- GitHub settings: `gh api repos/{owner}/{repo} -q '{auto_merge: .allow_auto_merge, security: .security_and_analysis}'`
+- GitHub settings: `gh api repos/{owner}/{repo} -q '{auto_merge: .allow_auto_merge, merge_commit: .allow_merge_commit, security: .security_and_analysis}'`
   and `gh api repos/{owner}/{repo}/branches/{default}/protection` (404: none; 403: needs a
   public repo or GitHub Pro). Dependabot alerts: `gh api repos/{owner}/{repo}/vulnerability-alerts`
   (204: on; 404: off). Dependabot security updates:
@@ -119,6 +119,9 @@ Brings a repo set up earlier to the current templates.
    [pre-commit](#pre-commit) section.
 5. Update the docs as in [Documentation](#documentation).
 6. Publish as in step 4, one commit per tool, and report as in step 5.
+7. List the open Dependabot pull requests that auto-merge leaves to the user:
+   `gh pr list --author app/dependabot --state open --json number,title,url,autoMergeRequest`,
+   the entries with `autoMergeRequest` null.
 
 ## 2. Ask
 
@@ -388,6 +391,12 @@ Runs after all tools are applied and before CLAUDE.md.
   ```
   A job limited by `paths:` cannot be required: a pull request that skips it never merges.
 - Allow auto-merge, when Dependabot is selected.
+- Allow merge commits, when Dependabot is selected and `allow_merge_commit` is false.
+  `dependabot-automerge.yml` merges with `gh pr merge --merge`, and `openspec-regenerate.yml`
+  relies on the merge commit. Ask the user, because the setting also changes the merge
+  options for every other pull request:
+  `gh api -X PATCH repos/{owner}/{repo} -F allow_merge_commit=true`. When the user declines,
+  skip `dependabot-automerge.yml` and state that Dependabot pull requests need a manual merge.
 - Dependabot alerts and security updates, when Dependabot is selected:
   `gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts`, then
   `gh api -X PUT repos/{owner}/{repo}/automated-security-fixes`.
