@@ -133,7 +133,7 @@ options whose layer or precondition does not match.
 | Group | Tool | Default on when |
 |---|---|---|
 | Review & AI | CodeRabbit | always |
-| Review & AI | OpenSpec | code expected |
+| Review & AI | OpenSpec | off |
 | Review & AI | simplicity-rules plugin | always |
 | Review & AI | CLAUDE.md via `/init` | code exists and no CLAUDE.md |
 | Checks | pre-commit (hygiene hooks, gitleaks) | always |
