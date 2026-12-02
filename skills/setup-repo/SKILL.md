@@ -68,8 +68,9 @@ Collect these facts. Do not modify anything in this step.
 - Code expected: true unless the repo holds only docs, data or config, or the user said so.
 - Existing setup: `.github/workflows/` (and each `uses:` that is not a 40-character commit
   hash), `.pre-commit-config.yaml`, `git config core.hooksPath` and its folder, scripts that
-  wrap a linter (e.g. `scripts/ruff.sh`), `.claude/settings*.json` hooks that call such a
-  script, `.coderabbit.yaml`, `openspec/`, `package.json`, `[tool.ruff]` or `ruff.toml`,
+  wrap a linter (e.g. `scripts/ruff.sh`), `.claude/settings*.json` hooks and scripts that
+  call such a script or run a pre-commit hook by id (e.g. `pre-commit run ruff-check`),
+  `.coderabbit.yaml`, `openspec/`, `package.json`, `[tool.ruff]` or `ruff.toml`,
   `.editorconfig`, `.gitignore`, `.github/dependabot.yml`, `CLAUDE.md`, `LICENSE*`,
   `COPYING*`, the `license` field in `pyproject.toml` or `package.json`.
 - GitHub settings: `gh api repos/{owner}/{repo} -q '{auto_merge: .allow_auto_merge, security: .security_and_analysis}'`
@@ -91,8 +92,12 @@ Brings a repo set up earlier to the current templates.
      to remove it or keep it with an `# exception:` comment.
 3. Add missing Dependabot ecosystems, missing templates whose tool applies, and the
    GitHub settings of step 4 that are not set.
-4. Update the docs as in [Documentation](#documentation).
-5. Publish as in step 4, one commit per tool, and report as in step 5.
+4. Update the callers of hooks whose id or stage changed in the template, found in step 1.
+   A call to `ruff-check` or `ruff-format` by id runs the report-only hooks and fixes
+   nothing. Replace it with the `ruff-fix`, `ruff-format-fix` and `ruff-lint` runs of the
+   [pre-commit](#pre-commit) section.
+5. Update the docs as in [Documentation](#documentation).
+6. Publish as in step 4, one commit per tool, and report as in step 5.
 
 ## 2. Ask
 
@@ -158,7 +163,10 @@ versions from memory:
   max-complexity = 10
   ```
 - Ruff runs from the `ruff-pre-commit` hooks. Do not add it as a project dependency.
-- Run the hooks on all files. Report remaining findings; do not hand-fix them unless asked.
+- Commit hooks report findings and leave files unchanged. Fixes run from the manual stage:
+  `uvx pre-commit run ruff-fix --hook-stage manual --all-files`, then
+  `uvx pre-commit run ruff-format-fix --hook-stage manual --all-files`. The
+  [pre-commit](#pre-commit) section runs them once `.pre-commit-config.yaml` exists.
 
 ### Type checker
 - uv project: `uv add --dev pyright`, `[tool.pyright]` with `typeCheckingMode = "standard"`,
@@ -178,10 +186,15 @@ versions from memory:
     folder and run `git config --unset core.hooksPath`. `pre-commit install` refuses to run
     while `core.hooksPath` is set.
   - Replace calls to a linter wrapper script with the pre-commit hook, e.g. a Claude Code
-    hook runs `uvx pre-commit run ruff-check --files "$file"` and
-    `uvx pre-commit run ruff-format --files "$file"`. Delete the wrapper when nothing calls it.
-- Run `uvx pre-commit autoupdate`, `uvx pre-commit install`,
-  `uvx pre-commit run --all-files`.
+    hook runs `uvx pre-commit run ruff-fix --hook-stage manual --files "$file"`,
+    `uvx pre-commit run ruff-format-fix --hook-stage manual --files "$file"` and
+    `uvx pre-commit run ruff-lint --files "$file"`. The fix runs exit 1 when they modify the
+    file or when findings remain, so the hook ignores their exit status. The exit status of
+    `ruff-lint` reports remaining findings. Delete the wrapper when nothing calls it.
+- Run `uvx pre-commit autoupdate` and `uvx pre-commit install`. With Ruff, run the
+  `ruff-fix` and `ruff-format-fix` runs of the [Ruff](#ruff) section on all files.
+  Then run `uvx pre-commit run --all-files`. Report remaining findings; do not hand-fix them
+  unless asked.
 
 ### GitHub Actions CI
 - `templates/ci.yml`. The `uv project` block for a uv project, with `TEST_COMMAND` such as
@@ -280,6 +293,8 @@ Runs after all tools are applied and before CLAUDE.md.
   - One-time setup commands, e.g. `uvx pre-commit install`, `uv sync`,
     `npm ci --ignore-scripts`.
   - Command that runs all local checks, e.g. `uvx pre-commit run --all-files`.
+  - Commands that apply Ruff fixes and formatting, when Ruff is selected: the `ruff-fix` and
+    `ruff-format-fix` runs from the Ruff section.
   - What CI runs and on which events, and the required checks.
   - Other automation in use, one line each: Dependabot, CodeRabbit, OpenSpec,
     simplicity-rules.
