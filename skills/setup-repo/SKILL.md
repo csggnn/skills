@@ -133,17 +133,19 @@ Brings a repo set up earlier to the current templates.
 
 ## 2. Ask
 
-Compute defaults from the rules below. Ask with AskUserQuestion, `multiSelect: true`, one
-question per group. Append " (Recommended)" to the label of each default-on option. Skip
-options that are already set up and list them as "present" in the question text. Skip
-options whose layer or precondition does not match.
+The rules below decide which options are pre-selected. Ask with AskUserQuestion,
+`multiSelect: true`, one
+question per group. Append " (Recommended)" to the label of each pre-selected option. Hide
+an option only when it is already set up, when its layer does not apply, or when GitHub
+does not offer it for the repo (403 in step 1). List the options already set up as
+"present" in the question text.
 
-| Group | Tool | Default on when |
+| Group | Tool | Pre-selected when |
 |---|---|---|
 | Review & AI | CodeRabbit | always |
 | Review & AI | OpenSpec | off |
 | Review & AI | simplicity-rules plugin | always |
-| Review & AI | CLAUDE.md via `/init` | code exists and no CLAUDE.md |
+| Review & AI | CLAUDE.md via `/init` | no CLAUDE.md |
 | Checks | pre-commit (hygiene hooks, gitleaks) | always |
 | Checks | Ruff (lint + format) | Python |
 | Checks | shellcheck | shell scripts exist |
