@@ -317,8 +317,9 @@ OpenSpec is a pinned dev dependency. Dependabot bumps it and CI regenerates its 
 
 ### simplicity-rules plugin
 - If `claude plugin marketplace list` lacks it: `claude plugin marketplace add csggnn/simplicity-rules`.
-- `claude plugin install simplicity-rules@simplicity-rules --scope <local|project>`, with
-  the scope the user chose. The default scope, `user`, enables the plugin in every project.
+- `claude plugin install simplicity-rules@simplicity-rules --scope local`. It enables the
+  plugin for this repo on this machine, in `.claude/settings.local.json`. The default scope,
+  `user`, enables it in every project.
 - Run the plugin's `scripts/check-versions.sh` and report mismatches.
 - Requires uv. Install uv first if missing, after asking.
 
