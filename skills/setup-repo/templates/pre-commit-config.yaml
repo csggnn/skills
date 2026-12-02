@@ -37,19 +37,15 @@ repos:
         name: ruff format fix
         stages: [manual]
   # end block
-  # block: shellcheck
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: LATEST
     hooks:
       - id: shellcheck
-  # end block
   - repo: https://github.com/gitleaks/gitleaks
     rev: LATEST
     hooks:
       - id: gitleaks
-  # block: zizmor
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
     rev: LATEST
     hooks:
       - id: zizmor
-  # end block

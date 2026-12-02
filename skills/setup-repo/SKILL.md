@@ -29,7 +29,7 @@ current directory.
 | Layer | Applies to | Adds |
 |---|---|---|
 | Base | every repo | pre-commit (hygiene hooks, gitleaks, shellcheck, zizmor), CI `check` job, actions pinned by hash, Dependabot, branch protection, auto-merge, secret scanning, `.editorconfig`, `.gitignore`, license, docs, CLAUDE.md; optional CodeRabbit, OpenSpec, simplicity-rules |
-| Python | repos with Python code | Ruff, pytest, optional pyright |
+| Python | repos with Python code | Ruff, pytest, pyright (uv project) |
 | podman | Python repos whose tests run in a container | a CI job that builds the image with podman and runs the tests in it |
 
 A Python repo runs its code in one environment:
@@ -55,7 +55,7 @@ Placeholders, filled when a file is written:
 - `LATEST`: any tag, then `uvx pre-commit autoupdate` sets the latest.
 - `DEFAULT_BRANCH`, `TEST_COMMAND`, `ECOSYSTEM`: from the detected facts.
 
-A `# block: <tool>` ... `# end block` section is written only when that tool is selected.
+A `# block: <tool>` ... `# end block` section is written only when that tool applies.
 The marker lines are not written.
 
 ## Mode
@@ -112,11 +112,12 @@ Brings a repo set up earlier to the current templates.
 1. Run step 1.
 2. Compare each template whose layer applies with its repo file. Ignore versions:
    Dependabot owns them.
-   - Repo files missing: group them by the tool they belong to and ask once per tool, as in
-     step 2, with no option pre-selected. A tool with none of its files in the repo is
-     offered as the whole tool, set up as in step 3; the user can have declined it earlier.
-     A tool with some of its files present is offered its missing files, e.g. Dependabot
-     without `dependabot-automerge.yml`.
+   - Repo files missing: group them by the tool they belong to. A tool set up without a
+     question in step 2: add its missing files, or set it up as in step 3 when all its files
+     are missing. An optional tool: ask once per tool, with no option pre-selected. An
+     optional tool with none of its files in the repo is offered as the whole tool; the
+     user can have declined it earlier. An optional tool with some of its files present is
+     offered its missing files.
    - Repo file present, content in the template and missing from the repo: add it.
    - Repo file present, content in the repo and missing from the template, with an
      `# exception:` comment: keep it.
@@ -141,55 +142,45 @@ Brings a repo set up earlier to the current templates.
 
 ## 2. Ask
 
-The rules below decide which options are pre-selected. Ask with AskUserQuestion,
-`multiSelect: true`. Pack the remaining options, in table order, into as few questions as
-possible, with 2 to 4 options each, the limits of AskUserQuestion. Name the groups of the
-options in the question text. A single remaining option is a single-select question with
-the options Add and Skip. Append " (Recommended)" to the label of each pre-selected option. Hide
-an option only when it is already set up, when its layer does not apply, or when GitHub
-does not offer it for the repo (403 in step 1). List the options already set up as
-"present" in the question text.
+These tools are set up without a question, when their layer and condition apply and they
+are not already set up:
 
-| Group | Tool | Pre-selected when |
-|---|---|---|
-| Review & AI | CodeRabbit | always |
-| Review & AI | OpenSpec | off |
-| Review & AI | simplicity-rules plugin | always |
-| Review & AI | CLAUDE.md via `/init` | no CLAUDE.md |
-| Checks | pre-commit (hygiene hooks, gitleaks) | always |
-| Checks | Ruff (lint + format) | Python |
-| Checks | shellcheck | shell scripts exist |
-| Checks | Type checker (pyright) | off; Python only |
-| Checks | pytest scaffold | uv project and no tests directory |
-| CI | GitHub Actions CI workflow | always |
-| CI | zizmor and actions pinned by hash | always |
-| CI | Dependabot | always |
-| CI | Branch protection requiring CI | public repo, or private repo on GitHub Pro |
-| Hygiene | `.editorconfig` + `.gitignore` | missing |
-| Hygiene | GitHub secret scanning + push protection | public GitHub repo |
+| Tool | Condition |
+|---|---|
+| pre-commit (hygiene hooks, gitleaks) | always |
+| shellcheck | always |
+| Ruff (lint + format) | Python |
+| Type checker (pyright) | uv project |
+| pytest scaffold | uv project and no tests directory |
+| GitHub Actions CI workflow | always |
+| zizmor and actions pinned by hash | always |
+| Dependabot | always |
+| Branch protection requiring CI | public repo, or private repo on GitHub Pro |
+| `.editorconfig` + `.gitignore` | missing |
+| GitHub secret scanning + push protection | public repo |
+| CLAUDE.md via `/init` | no CLAUDE.md |
 
-For a new repo with code expected, ask first one single-select question "Project type":
-- Python (Recommended): a uv package created by `uv init --package`. The repo is a uv project
-  for the defaults below.
-- No Python: base layer only.
+Ask with AskUserQuestion, in this order:
 
-Ruff, shellcheck, zizmor and the `uv-lock` hook run through pre-commit. Selecting one of
-them selects pre-commit.
-
-When no license file exists, ask one single-select question "License" with the repo
-visibility in the question text:
-- MIT (Recommended): permissive open source license.
-- Proprietary, all rights reserved: closed license. No use, copy, modification or
-  distribution without written permission from the copyright holder.
-- No license file.
-
-Ask one follow-up only when needed: the simplicity-rules scope, `local` (this repo on this
-machine, `.claude/settings.local.json`) or `project` (this repo for all contributors,
-`.claude/settings.json`, committed). Default: `local`.
+1. For a new repo with code expected, single-select "Project type":
+   - Python (Recommended): a uv package created by `uv init --package`. The repo is a uv
+     project for the rest of the setup.
+   - No Python: base layer only.
+2. Multi-select "Optional tools", listing the tools above in the question text. Hide the
+   tools already set up. Skip the question when none remain.
+   - CodeRabbit (Recommended).
+   - simplicity-rules plugin (Recommended).
+   - OpenSpec.
+3. When no license file exists, single-select "License", with the repo visibility and the
+   copyright holder and year of [License](#license) in the question text:
+   - MIT (Recommended): permissive open source license.
+   - Proprietary, all rights reserved: closed license. No use, copy, modification or
+     distribution without written permission from the copyright holder.
+   - No license file.
 
 ## 3. Apply
 
-Apply selected tools in this order. This step writes files and settings and runs no checks:
+Apply the tools of step 2 in this order. This step writes files and settings and runs no checks:
 [Publish](#4-publish) runs them once every file exists. Read each existing file before
 changing it. Merge into
 existing config instead of overwriting it. Resolve current versions at run time; do not use
@@ -228,10 +219,9 @@ versions from memory:
   `uvx pre-commit run ruff-format-fix --hook-stage manual --all-files`. [Publish](#4-publish)
   runs them.
 
-### Type checker (Python)
+### Type checker (uv project)
 - `[tool.pyright]` in `pyproject.toml` with `typeCheckingMode = "standard"`.
-- uv project: `uv add --dev pyright` and a CI step `uv run pyright`. podman project: see
-  [podman](#podman).
+- `uv add --dev pyright` and a CI step `uv run pyright`.
 
 ### pytest (uv project)
 - `uv add --dev pytest`. Create `tests/test_smoke.py` importing the package, e.g. the
@@ -239,8 +229,8 @@ versions from memory:
   tests, so the smoke test keeps CI passing before the first real test exists.
 
 ### pre-commit
-- `templates/pre-commit-config.yaml`, with the Ruff, shellcheck and zizmor blocks when
-  selected, and the `uv project` block for a uv project. Its `uv-lock` hook updates
+- `templates/pre-commit-config.yaml`, with the Ruff block for a Python repo and the
+  `uv project` block for a uv project. Its `uv-lock` hook updates
   `uv.lock` when `pyproject.toml` changes.
 - Repo-specific steps that need a project tool, e.g. a diagram render that runs a container,
   are `repo: local` hooks with `language: system` and an `# exception:` comment.
@@ -260,7 +250,7 @@ versions from memory:
 
 ### GitHub Actions CI
 - `templates/ci.yml`. The `uv project` block for a uv project, with `TEST_COMMAND` such as
-  `uv run pytest`. The type checker step goes in that block when selected.
+  `uv run pytest`, and the type checker step.
 - A podman project runs its tests in a second job, described in [podman](#podman). Replace a
   lint workflow that duplicates a pre-commit hook with the `check` job.
 - Every job has `timeout-minutes: 30`. The GitHub default is 6 hours, so a hung test would
@@ -278,7 +268,6 @@ versions from memory:
   directory.
 - The CI job builds and runs the image without the compose file. A compose file holds local
   mounts, such as API key folders under `$HOME`, that CI does not have.
-- pyright, when selected, runs in the same job and image.
 - Dependabot: the `docker` entry with `directories:` listing each folder that holds a
   `Containerfile` or `Dockerfile`, and the `pip` entry when the image installs from
   `requirements*.txt`.
@@ -294,8 +283,7 @@ versions from memory:
 - Auto-merge needs "Allow auto-merge"
   (`gh api -X PATCH repos/{owner}/{repo} -F allow_auto_merge=true`) and branch protection
   that requires the CI checks. Without a required check, auto-merge merges before CI runs.
-  Select "Branch protection requiring CI" when Dependabot is selected. Without branch
-  protection, skip the workflow and state that Dependabot pull requests need a manual merge.
+  Without branch protection, skip the workflow and state that Dependabot pull requests need a manual merge.
 
 ### CodeRabbit
 - `templates/coderabbit.yaml`.
@@ -377,7 +365,7 @@ Runs after all tools are applied and before CLAUDE.md.
   - Command that runs the tests in the container, for a podman project: through the compose
     service when the repo has a compose file, e.g. `podman-compose exec <service> <test
     command>`, otherwise the `podman build` and `podman run` commands of the CI job.
-  - Commands that apply Ruff fixes and formatting, when Ruff is selected: the `ruff-fix` and
+  - Commands that apply Ruff fixes and formatting, for a Python repo: the `ruff-fix` and
     `ruff-format-fix` runs from the Ruff section.
   - What CI runs and on which events, and the required checks.
   - Other automation in use, one line each: Dependabot, CodeRabbit with its
@@ -419,14 +407,14 @@ Runs after all tools are applied and before CLAUDE.md.
   EOF
   ```
   A job limited by `paths:` cannot be required: a pull request that skips it never merges.
-- Allow auto-merge, when Dependabot is selected.
-- Allow merge commits, when Dependabot is selected and `allow_merge_commit` is false.
+- Allow auto-merge.
+- Allow merge commits, when `allow_merge_commit` is false.
   `dependabot-automerge.yml` merges with `gh pr merge --merge`, and `openspec-regenerate.yml`
   relies on the merge commit. Ask the user, because the setting also changes the merge
   options for every other pull request:
   `gh api -X PATCH repos/{owner}/{repo} -F allow_merge_commit=true`. When the user declines,
   skip `dependabot-automerge.yml` and state that Dependabot pull requests need a manual merge.
-- Dependabot alerts and security updates, when Dependabot is selected:
+- Dependabot alerts and security updates:
   `gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts`, then
   `gh api -X PUT repos/{owner}/{repo}/automated-security-fixes`.
 
