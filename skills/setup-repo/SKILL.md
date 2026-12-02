@@ -177,6 +177,11 @@ versions from memory:
   `.python-version`.
 - `uv lock`.
 
+### Python version (uv project)
+- `.python-version` pins the Python minor version for uv, locally and in CI. A repo without
+  it: `uv python pin <version>` with the minor version of the project's `.venv`
+  (`uv run python -V`).
+
 ### Ruff (Python)
 - Configuration in `pyproject.toml`, or `ruff.toml` when the repo has no `pyproject.toml`.
   Keep an existing configuration. A new one:
@@ -208,7 +213,8 @@ versions from memory:
 
 ### pre-commit
 - `templates/pre-commit-config.yaml`, with the Ruff, shellcheck and zizmor blocks when
-  selected.
+  selected, and the `uv project` block for a uv project. Its `uv-lock` hook updates
+  `uv.lock` when `pyproject.toml` changes.
 - Repo-specific steps that need a project tool, e.g. a diagram render that runs a container,
   are `repo: local` hooks with `language: system` and an `# exception:` comment.
 - Replace an existing custom hook setup:

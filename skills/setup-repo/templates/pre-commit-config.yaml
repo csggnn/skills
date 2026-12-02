@@ -8,6 +8,12 @@ repos:
       - id: check-toml
       - id: check-json
       - id: check-added-large-files
+  # block: uv project
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: LATEST
+    hooks:
+      - id: uv-lock
+  # end block
   # block: Ruff
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: LATEST
