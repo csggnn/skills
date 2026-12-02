@@ -127,7 +127,11 @@ Brings a repo set up earlier to the current templates.
    [pre-commit](#pre-commit) section.
 5. Update the docs as in [Documentation](#documentation).
 6. Publish as in step 4, one commit per tool, and report as in step 5.
-7. List the open Dependabot pull requests that auto-merge leaves to the user:
+7. When this sync added `dependabot-automerge.yml`: after the merge to the default branch,
+   comment `@dependabot rebase` on each open Dependabot pull request. The workflow runs on
+   a pull request only when it opens or receives a push, so pull requests opened before
+   the workflow existed have no auto-merge until then.
+8. List the open Dependabot pull requests that auto-merge leaves to the user:
    `gh pr list --author app/dependabot --state open --json number,title,url,autoMergeRequest`,
    the entries with `autoMergeRequest` null.
 
