@@ -4,7 +4,7 @@ Agent skills for repository setup and git workflow.
 
 | Skill | Purpose |
 |---|---|
-| `setup-repo` | Sets up or syncs CI and development tools in a GitHub repository, with Python projects on uv or podman: pre-commit, Ruff, pytest, pyright, gitleaks, zizmor, Dependabot, branch protection, OpenSpec, CodeRabbit, license. Invoked with `/setup-repo` only. |
+| [`setup-repo`](skills/setup-repo/README.md) | Sets up or syncs CI and development tools in a GitHub repository, with Python projects on uv or podman: pre-commit, Ruff, pytest, pyright, gitleaks, zizmor, Dependabot, branch protection, OpenSpec, CodeRabbit, license. Invoked with `/setup-repo` only. |
 | `commit-properly` | Commits the changes on the current branch as tested, coherent commits with conventional messages. |
 | `start-task` | Creates a git worktree and branch for a Linear or GitHub issue. |
 | `open-issue` | Files a bug or task found in the current session as a GitHub issue. |
