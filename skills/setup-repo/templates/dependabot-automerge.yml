@@ -5,6 +5,12 @@ name: Dependabot auto-merge
 # type, or failed metadata, disables it.
 on: pull_request
 
+# One run per pull request: a push cancels the run of the previous head, so the
+# classification of the latest head sets auto-merge.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 permissions: {}
 
 jobs:
