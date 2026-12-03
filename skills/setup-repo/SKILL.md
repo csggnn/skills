@@ -115,9 +115,10 @@ Brings a repo set up earlier to the current templates.
 1. Run step 1.
 2. Compare each template whose layer applies with its repo file. Ignore versions:
    Dependabot owns them.
-   - Repo files missing: group them by the tool they belong to. A tool set up without a
-     question in step 2: add its missing files, or set it up as in step 3 when all its files
-     are missing. An optional tool: ask once per tool, with no option pre-selected. An
+   - A tool set up without a question in step 2, whose condition applies and which the
+     repo lacks by the last column of its table: set it up as in step 3. When it is set up
+     and some of its template files are missing, add them.
+   - Missing files of an optional tool: ask once per tool, with no option pre-selected. An
      optional tool with none of its files in the repo is offered as the whole tool; the
      user can have declined it earlier. An optional tool with some of its files present is
      offered its missing files.
@@ -152,20 +153,20 @@ Brings a repo set up earlier to the current templates.
 These tools are set up without a question, when their layer and condition apply and they
 are not already set up:
 
-| Tool | Condition |
-|---|---|
-| pre-commit (hygiene hooks, gitleaks) | always |
-| shellcheck | always |
-| Ruff (lint + format) | Python |
-| Type checker (pyright) | uv project |
-| pytest scaffold | uv project and no tests directory |
-| GitHub Actions CI workflow | always |
-| zizmor and actions pinned by hash | always |
-| Dependabot | always |
-| Branch protection requiring CI | public repo, or private repo on GitHub Pro |
-| `.editorconfig` + `.gitignore` | missing |
-| GitHub secret scanning + push protection | public repo |
-| `## Development` section of CLAUDE.md | no `setup-repo:start` block in CLAUDE.md |
+| Tool | Condition | Set up when the repo has |
+|---|---|---|
+| pre-commit (hygiene hooks, gitleaks) | always | `.pre-commit-config.yaml` |
+| shellcheck | always | the `shellcheck` hook |
+| Ruff (lint + format) | Python | the `ruff-pre-commit` hooks |
+| Type checker (pyright) | uv project | `uv run pyright` in CI |
+| pytest scaffold | uv project and no tests directory | a tests directory |
+| GitHub Actions CI workflow | always | `.github/workflows/ci.yml` |
+| zizmor and actions pinned by hash | always | the `zizmor` hook |
+| Dependabot | always | `.github/dependabot.yml` |
+| Branch protection requiring CI | public repo, or private repo on GitHub Pro | protection on the default branch |
+| `.editorconfig` + `.gitignore` | missing | the file |
+| GitHub secret scanning + push protection | public repo | both settings enabled |
+| `## Development` section of CLAUDE.md | always | a `setup-repo:start` block in `CLAUDE.md` |
 
 Ask with AskUserQuestion, in this order:
 
