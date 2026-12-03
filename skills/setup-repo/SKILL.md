@@ -388,7 +388,10 @@ Runs after all tools are applied and before CLAUDE.md.
 
 ### CLAUDE.md
 - `templates/claude-md.md` as the `## Development` section of `CLAUDE.md`. No `CLAUDE.md`:
-  create it with this section only. A `CLAUDE.md` without the section: append it.
+  create it with this section only. A `CLAUDE.md` without the section: append it. Lines
+  elsewhere in `CLAUDE.md` that state the same commands or rules as the section: show them
+  and ask once whether to remove them. Remove them when the user agrees; keep the rest of
+  the file.
 - The lines between `<!-- setup-repo:start` and `<!-- setup-repo:end -->` belong to the
   skill. [Sync](#sync) rewrites them.
 - Below the end marker, write the lines that belong to the project, once:
