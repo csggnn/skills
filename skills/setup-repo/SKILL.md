@@ -56,8 +56,9 @@ Placeholders, filled when a file is written:
 - `LATEST`: any tag, then `uvx pre-commit autoupdate` sets the latest.
 - `DEFAULT_BRANCH`, `TEST_COMMAND`, `ECOSYSTEM`: from the detected facts.
 
-A `# block: <tool>` ... `# end block` section is written only when that tool applies.
-The marker lines are not written.
+A `# block: <tool>` ... `# end block` section, or `<!-- block: <tool> -->` ...
+`<!-- end block -->` in Markdown, is written only when that tool applies. The marker lines
+are not written.
 
 ## Mode
 
@@ -126,9 +127,10 @@ Brings a repo set up earlier to the current templates.
    - Repo file present, content in the repo and missing from the template, without an
      `# exception:` comment: ask whether to remove it or keep it with an `# exception:`
      comment.
-   - `CLAUDE.md`: replace the text between `<!-- setup-repo:start` and
-     `<!-- setup-repo:end -->` with the block of `templates/claude-md.md`. The rest of the
-     file belongs to the project and stays unchanged.
+   - `CLAUDE.md` with a `setup-repo:start` block: replace the text between
+     `<!-- setup-repo:start` and `<!-- setup-repo:end -->` with the block of
+     `templates/claude-md.md`. The rest of the file belongs to the project and stays
+     unchanged. No block, or no `CLAUDE.md`: write it as in [CLAUDE.md](#claudemd).
 3. Add missing Dependabot ecosystems of the tools present, and the GitHub settings of
    step 4 that are not set.
 4. Update the callers of hooks whose id or stage changed in the template, found in step 1.
