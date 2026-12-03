@@ -2,7 +2,7 @@
 name: commit-properly
 description: Commit the changes on the current branch as tested, coherent commits with conventional messages
 ---
-I want to commit changes to the current git branch, making sure they are correct and subdivided into coherent units of change. 
+I want to commit changes to the current git branch, making sure they are correct and subdivided into coherent units of change.
 
 # Branch
 
@@ -19,10 +19,10 @@ Analyze changes:
 
 # Testing
 
-If the codebase includes a minimal set of tests, run the test on the whole set of commits. 
+If the codebase includes a minimal set of tests, run the test on the whole set of commits.
 If they do not pass, report and ask for input.
 If these pass, re-run the tests on each proposed commit and adjust the subdivision of changes accordingly.
- 
+
 
 # Commit Message
 For each commit, propose a commit message following this structure:
@@ -32,9 +32,8 @@ For each commit, propose a commit message following this structure:
 <Optional body>
 
 - <type> can be one of among [feat, fix, docs, style, refactor, test, chore]
-- <subject> is a 50 character max description. Use imperative tone to describe what commit does. 
+- <subject> is a 50 character max description. Use imperative tone to describe what commit does.
 - <body> is omitted by default. Write one only when 50 characters genuinely cannot carry
   the point; can be multi-line, wrap at 72 characters.
 
 Use plain words in the subject. Avoid tooling jargon: write "tests", not "fixtures".
-
