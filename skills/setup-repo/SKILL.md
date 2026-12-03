@@ -49,6 +49,7 @@ A Python repo runs its code in one environment:
 | `templates/openspec-rules.yaml` | `rules:` block of `openspec/config.yaml` |
 | `templates/coderabbit.yaml` | `.coderabbit.yaml` |
 | `templates/editorconfig` | `.editorconfig` |
+| `templates/claude-md.md` | `## Development` section of `CLAUDE.md` |
 
 Placeholders, filled when a file is written:
 - `PIN`: `<commit sha> # <tag>` of the action's latest release.
@@ -95,7 +96,8 @@ Collect these facts. Do not modify anything in this step.
   wrap a linter (e.g. `scripts/ruff.sh`), `.claude/settings*.json` hooks and scripts that
   call such a script or run a pre-commit hook by id (e.g. `pre-commit run ruff-check`),
   `.coderabbit.yaml`, `openspec/`, `package.json`, `[tool.ruff]` or `ruff.toml`,
-  `.editorconfig`, `.gitignore`, `.github/dependabot.yml`, `CLAUDE.md`, `LICENSE*`,
+  `.editorconfig`, `.gitignore`, `.github/dependabot.yml`, `CLAUDE.md` and its
+  `setup-repo:start` block, `LICENSE*`,
   `COPYING*`, the `license` field in `pyproject.toml` or `package.json`.
 - GitHub settings: `gh api repos/{owner}/{repo} -q '{auto_merge: .allow_auto_merge, merge_commit: .allow_merge_commit, security: .security_and_analysis}'`
   and `gh api repos/{owner}/{repo}/branches/{default}/protection` (404: none; 403: needs a
@@ -124,6 +126,9 @@ Brings a repo set up earlier to the current templates.
    - Repo file present, content in the repo and missing from the template, without an
      `# exception:` comment: ask whether to remove it or keep it with an `# exception:`
      comment.
+   - `CLAUDE.md`: replace the text between `<!-- setup-repo:start` and
+     `<!-- setup-repo:end -->` with the block of `templates/claude-md.md`. The rest of the
+     file belongs to the project and stays unchanged.
 3. Add missing Dependabot ecosystems of the tools present, and the GitHub settings of
    step 4 that are not set.
 4. Update the callers of hooks whose id or stage changed in the template, found in step 1.
@@ -158,7 +163,7 @@ are not already set up:
 | Branch protection requiring CI | public repo, or private repo on GitHub Pro |
 | `.editorconfig` + `.gitignore` | missing |
 | GitHub secret scanning + push protection | public repo |
-| CLAUDE.md via `/init` | no CLAUDE.md |
+| `## Development` section of CLAUDE.md | no `setup-repo:start` block in CLAUDE.md |
 
 Ask with AskUserQuestion, in this order:
 
@@ -376,11 +381,21 @@ Runs after all tools are applied and before CLAUDE.md.
 - Describe only tools that are present after this run. If the target already describes CI,
   hooks or lint commands, update that text instead of adding a second description. Remove
   text about deleted hooks and scripts.
-- In `CLAUDE.md` or `AGENTS.md`, when present and not the target, add the local check
-  command if it is missing.
+- In `AGENTS.md`, when present and not the target, add the local check command if it is
+  missing.
 
 ### CLAUDE.md
-- Invoke the `init` skill last, so it sees the final setup and docs.
+- `templates/claude-md.md` as the `## Development` section of `CLAUDE.md`. No `CLAUDE.md`:
+  create it with this section only. A `CLAUDE.md` without the section: append it.
+- The lines between `<!-- setup-repo:start` and `<!-- setup-repo:end -->` belong to the
+  skill. [Sync](#sync) rewrites them.
+- Below the end marker, write the lines that belong to the project, once:
+  - Tests and types: `TEST_COMMAND` and, for a uv project, `uv run pyright`. For a podman
+    project, the command that runs the tests in the container, from the
+    [Documentation](#documentation) section.
+  - `When commands, hooks or CI change, update the lines above this one and the Development
+    docs.`
+- Claude Code reads `CLAUDE.md` at the start of each session in the repo.
 
 ## 4. Publish
 
