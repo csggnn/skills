@@ -10,6 +10,12 @@ on:
   pull_request:
     paths: [package.json, package-lock.json]
 
+# One run per pull request: a push cancels the run of the previous head, so only the
+# latest head is regenerated and pushed to.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 permissions: {}
 
 jobs:

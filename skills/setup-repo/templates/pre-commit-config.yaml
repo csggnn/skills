@@ -8,27 +8,44 @@ repos:
       - id: check-toml
       - id: check-json
       - id: check-added-large-files
+  # block: uv project
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: LATEST
+    hooks:
+      - id: uv-lock
+  # end block
   # block: Ruff
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: LATEST
     hooks:
+      # Commits and CI: report only.
       - id: ruff-check
-        args: [--fix]
+        alias: ruff-lint
+        name: ruff lint
+        args: [--no-fix, --output-format=concise]
       - id: ruff-format
+        name: ruff format check
+        args: [--check]
+      # Fixes: run on request with --hook-stage manual.
+      - id: ruff-check
+        alias: ruff-fix
+        name: ruff fix
+        args: [--fix]
+        stages: [manual]
+      - id: ruff-format
+        alias: ruff-format-fix
+        name: ruff format fix
+        stages: [manual]
   # end block
-  # block: shellcheck
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: LATEST
     hooks:
       - id: shellcheck
-  # end block
   - repo: https://github.com/gitleaks/gitleaks
     rev: LATEST
     hooks:
       - id: gitleaks
-  # block: zizmor
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
     rev: LATEST
     hooks:
       - id: zizmor
-  # end block
