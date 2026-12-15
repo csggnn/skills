@@ -106,6 +106,8 @@ through `package.json`, and container base images. Minor and patch updates are g
 ecosystem, and the `dependabot-automerge` workflow turns on GitHub's auto-merge for them.
 GitHub then merges once the `check` job passes. Major updates wait for you.
 
+GitHub deletes the branch of each merged pull request.
+
 ### Public and private repositories
 
 Branch protection needs a public repository, or GitHub Pro for a private one. Without it,

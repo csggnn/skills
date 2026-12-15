@@ -28,7 +28,7 @@ current directory.
 
 | Layer | Applies to | Adds |
 |---|---|---|
-| Base | every repo | pre-commit (hygiene hooks, gitleaks, shellcheck, zizmor), CI `check` job, actions pinned by hash, Dependabot, branch protection, auto-merge, secret scanning, `.editorconfig`, `.gitignore`, license, docs, CLAUDE.md; optional CodeRabbit, OpenSpec, simplicity-rules |
+| Base | every repo | pre-commit (hygiene hooks, gitleaks, shellcheck, zizmor), CI `check` job, actions pinned by hash, Dependabot, branch protection, auto-merge, head-branch deletion on merge, secret scanning, `.editorconfig`, `.gitignore`, license, docs, CLAUDE.md; optional CodeRabbit, OpenSpec, simplicity-rules |
 | Python | repos with Python code | Ruff, pytest, pyright (uv project) |
 | podman | Python repos whose tests run in a container | a CI job that builds the image with podman and runs the tests in it |
 
@@ -100,7 +100,7 @@ Collect these facts. Do not modify anything in this step.
   `.editorconfig`, `.gitignore`, `.github/dependabot.yml`, `CLAUDE.md` and its
   `setup-repo:start` block, `LICENSE*`,
   `COPYING*`, the `license` field in `pyproject.toml` or `package.json`.
-- GitHub settings: `gh api repos/{owner}/{repo} -q '{auto_merge: .allow_auto_merge, merge_commit: .allow_merge_commit, security: .security_and_analysis}'`
+- GitHub settings: `gh api repos/{owner}/{repo} -q '{auto_merge: .allow_auto_merge, merge_commit: .allow_merge_commit, delete_branch: .delete_branch_on_merge, security: .security_and_analysis}'`
   and `gh api repos/{owner}/{repo}/branches/{default}/protection` (404: none; 403: needs a
   public repo or GitHub Pro). Dependabot alerts: `gh api repos/{owner}/{repo}/vulnerability-alerts`
   (204: on; 404: off). Dependabot security updates:
@@ -440,6 +440,9 @@ Dependabot pull requests need a manual merge.
   `dependabot-automerge.yml` merges with `gh pr merge --merge`, and `openspec-regenerate.yml`
   relies on the merge commit. The confirmation states that the setting also changes the
   merge options of every other pull request.
+- Automatically delete head branches, when `delete_branch_on_merge` is false:
+  `gh api -X PATCH repos/{owner}/{repo} -F delete_branch_on_merge=true`. GitHub deletes the
+  branch of each merged pull request, Dependabot branches included.
 - Dependabot alerts and security updates:
   `gh api -X PUT repos/{owner}/{repo}/vulnerability-alerts`, then
   `gh api -X PUT repos/{owner}/{repo}/automated-security-fixes`.
