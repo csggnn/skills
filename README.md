@@ -47,7 +47,7 @@ uvx pre-commit install
 
 All local checks: `uvx pre-commit run --all-files`. Commit hooks run the same checks.
 
-CI (`.github/workflows/ci.yml`) runs the `check` job on every pull request and on pushes to `main`: the pre-commit hooks on all files. `main` accepts only pull requests that pass `check`.
+CI (`.github/workflows/ci.yml`) runs the `check` job on every pull request and on pushes to `main`: the pre-commit hooks on all files and a gitleaks scan of the checked-out commit. `main` accepts only pull requests that pass `check`.
 
 Automation:
 - Dependabot updates GitHub Actions and pre-commit hooks weekly. Minor and patch updates merge automatically after `check` passes.

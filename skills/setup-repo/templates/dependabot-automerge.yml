@@ -37,7 +37,8 @@ jobs:
               gh pr merge "$PR_URL" --auto --merge
               ;;
             *)
-              if [ "$(gh pr view "$PR_URL" --json autoMergeRequest -q '.autoMergeRequest != null')" = true ]; then
+              auto_merge=$(gh pr view "$PR_URL" --json autoMergeRequest -q '.autoMergeRequest != null')
+              if [ "$auto_merge" = true ]; then
                 gh pr merge "$PR_URL" --disable-auto
               fi
               ;;

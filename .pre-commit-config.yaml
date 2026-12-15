@@ -15,7 +15,14 @@ repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
     hooks:
+      # Commits: staged changes.
       - id: gitleaks
+      # CI: committed content of the checked-out commits.
+      - id: gitleaks
+        alias: gitleaks-committed
+        name: gitleaks committed content
+        entry: gitleaks git --redact --verbose
+        stages: [manual]
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
     rev: v1.33.1
     hooks:
