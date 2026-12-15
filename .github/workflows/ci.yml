@@ -27,3 +27,7 @@ jobs:
 
       - name: Run pre-commit hooks
         run: uvx pre-commit run --all-files --show-diff-on-failure
+
+      - name: Scan committed content for secrets
+        if: ${{ !cancelled() }}
+        run: uvx pre-commit run gitleaks-committed --all-files --hook-stage manual

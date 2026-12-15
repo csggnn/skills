@@ -54,7 +54,7 @@ see [Enforcement](#enforcement).
 | [pre-commit-hooks](https://github.com/pre-commit/pre-commit-hooks), [EditorConfig](https://editorconfig.org/) | Code health | File hygiene: whitespace, final newline, valid YAML, TOML and JSON, no large files. |
 | [uv](https://docs.astral.sh/uv/) | Reproducibility | Lockfile, pinned Python version, and the `uv-lock` hook that keeps `uv.lock` in step with `pyproject.toml`. |
 | [podman](https://podman.io/) | Reproducibility | *Per repository.* Builds the image and runs the tests in it in CI. |
-| [gitleaks](https://github.com/gitleaks/gitleaks) | Security | Blocks a commit that contains a secret. |
+| [gitleaks](https://github.com/gitleaks/gitleaks) | Security | Blocks a commit that contains a secret. In CI, fails on a secret in the checked-out commit. |
 | [GitHub push protection](https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection) | Security | Rejects a push that contains a known secret format. Public repositories. |
 | [GitHub secret scanning](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning) | Security | Alerts on secrets already in the repository, history included. Public repositories. |
 | [zizmor](https://docs.zizmor.sh/) | Security | Checks GitHub Actions workflows; every action is pinned by commit hash. |
@@ -85,7 +85,7 @@ flowchart TD
 | Stage | When | What it does |
 |---|---|---|
 | pre-commit | Every commit, on the staged files | Runs the hygiene hooks, Ruff lint and format in report-only mode, `uv-lock`, shellcheck, gitleaks and zizmor. Any failure stops the commit. Tests and pyright need the project's packages, so they run in CI. |
-| CI | Every pull request, and every push to the default branch | One job, `check`: pre-commit on all files, `uv sync --locked`, the tests, pyright, and OpenSpec validation when used. Each step runs even after a failure, so one run shows every failure. A podman project adds a job that runs the tests in the built image. |
+| CI | Every pull request, and every push to the default branch | One job, `check`: pre-commit on all files, a gitleaks scan of the checked-out commit, `uv sync --locked`, the tests, pyright, and OpenSpec validation when used. Each step runs even after a failure, so one run shows every failure. A podman project adds a job that runs the tests in the built image. |
 | Branch protection | Every merge into the default branch | Requires a pull request whose `check` job passed, for admins too. No approving review is needed, and a pull request need not be rebased when the default branch moves. |
 
 `.pre-commit-config.yaml` is the single definition of the text checks: CI runs the same

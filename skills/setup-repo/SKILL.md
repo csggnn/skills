@@ -252,8 +252,11 @@ versions from memory:
     `uvx pre-commit run ruff-lint --files "$file"`. The fix runs exit 1 when they modify the
     file or when findings remain, so the hook ignores their exit status. The exit status of
     `ruff-lint` reports remaining findings. Delete the wrapper when nothing calls it.
-- The gitleaks hook scans staged changes. It checks local commits and passes without a scan
-  in CI. GitHub push protection is the server-side secret check.
+- The `gitleaks` hook scans staged changes on each local commit. In CI it has no staged
+  changes and passes without a scan.
+- The `gitleaks-committed` hook, in the `manual` stage, scans committed content with
+  `gitleaks git`. The CI `check` job runs it on the checked-out commit. Locally it scans the
+  full history. GitHub push protection is a second server-side check in a public repo.
 - Run `uvx pre-commit autoupdate` and `uvx pre-commit install`.
 
 ### GitHub Actions CI
@@ -287,7 +290,8 @@ versions from memory:
   A security update opens a pull request when a vulnerability in a dependency is published.
 - `templates/dependabot-automerge.yml`. On each push to a Dependabot pull request it enables
   auto-merge for a minor or patch update and disables it for any other update or failed
-  metadata. It is the only workflow that sets auto-merge.
+  metadata. A failed lookup of the current auto-merge state fails the run and leaves
+  auto-merge unchanged. It is the only workflow that sets auto-merge.
 - Auto-merge needs "Allow auto-merge"
   (`gh api -X PATCH repos/{owner}/{repo} -F allow_auto_merge=true`) and branch protection
   that requires the CI checks. Without a required check, auto-merge merges before CI runs.
