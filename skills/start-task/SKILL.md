@@ -30,15 +30,11 @@ Do not use Linear's `gitBranchName`. It uses a different type prefix and the ful
 
 Worktree path: `.trees/<id>-<slug>`, relative to the main checkout.
 
-# Preconditions
-
-Stop and report if any of these fails:
-- The current directory is the main checkout: `git rev-parse --git-dir` equals
-  `git rev-parse --git-common-dir`.
-- `.trees/` is ignored: `git check-ignore -q .trees/`.
-- No local or remote branch already matches `<id>-`: check `git branch -a --list '*<id>-*'`.
+# Pre-Checks:
+- Check if an existing local or remote branch already matches `<id>-`: check `git branch -a --list '*<id>-*'`.
   If one exists, report it and ask whether to attach a worktree to it instead.
-- The worktree path does not exist.
+- Check that `.trees/` exists and is ignored: `git check-ignore -q .trees/`. If it does not, propose to set this up in a separate PR first.
+- No local or remote branch already matches `<id>-`: check `git branch -a --list '*<id>-*'`.
 
 # Create
 
