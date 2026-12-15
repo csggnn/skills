@@ -1,7 +1,7 @@
 ---
 name: start-task
-description: Create a git worktree and branch to work on a Linear or GitHub issue
-argument-hint: <Linear issue id, e.g. CSG-15, or GitHub issue number, e.g. #12>
+description: Create a git worktree and branch to work on a Linear or GitHub issue or in a plain task summary
+argument-hint: <Linear issue id, e.g. CSG-15, GitHub issue number, e.g. #12, or plain task description>
 allowed-tools: mcp__linear-server__get_issue, mcp__linear-server__save_issue, Bash(gh issue view:*), Bash(gh issue edit:*), Bash(git:*), Bash(cp:*), Bash(ls:*), Bash(cmp:*)
 ---
 
@@ -13,6 +13,7 @@ The argument selects the tracker:
 - `<KEY>-<number>`, e.g. `CSG-15`: a Linear issue. Fetch it with `get_issue`.
 - `#<number>` or `<number>`: a GitHub issue of the current repository. Fetch it with
   `gh issue view <number> --json number,title,body,state,assignees`.
+- Otherwise, consider the argument as a plain task summary
 
 If the issue does not exist or a GitHub issue is closed, stop and report.
 
@@ -22,7 +23,7 @@ Branch: `<type>/<id>-<slug>`.
 - `<type>` is one of `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, chosen from the
   issue title and description.
 - `<id>` is the Linear identifier in lowercase, e.g. `csg-15`, or `gh-<number>` for a GitHub
-  issue, e.g. `gh-12`.
+  issue, e.g. `gh-12`. Skip `<id>-` in the case of a plain task summary input.
 - `<slug>` is 2 to 5 kebab-case words taken from the title.
 
 Do not use Linear's `gitBranchName`. It uses a different type prefix and the full title.
