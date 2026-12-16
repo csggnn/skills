@@ -27,3 +27,12 @@ repos:
     rev: v1.33.1
     hooks:
       - id: zizmor
+  - repo: local
+    hooks:
+      - id: bats
+        name: bats
+        language: node
+        additional_dependencies: [bats@1.13.0]
+        entry: bats --recursive skills
+        pass_filenames: false
+        files: ^skills/.*\.(sh|bats)$|^skills/.*/tests/bin/
