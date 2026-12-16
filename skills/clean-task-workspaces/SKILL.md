@@ -1,36 +1,50 @@
 ---
 name: clean-task-workspaces
-description: Delete the merged branches and worktrees of the current repository, asking before each one that holds unmerged or uncommitted work
+description: Delete the local branches of the current repository whose GitHub PR is merged, with their worktrees and origin branches, then fast-forward the default branch
 disable-model-invocation: true
-allowed-tools: Bash("${CLAUDE_SKILL_DIR}/scripts/clean-task-workspaces.sh" *), AskUserQuestion
+allowed-tools: Bash(git:*), Bash(gh pr list:*)
 ---
 
-The script `"${CLAUDE_SKILL_DIR}/scripts/clean-task-workspaces.sh"` makes every git change.
-Its header documents the subcommands, the output lines and the classes `safe`, `at-risk`
-and `keep`.
+Run every git command with `git -C <main>`, where `<main>` is the main checkout: the first
+`worktree` line of `git worktree list --porcelain`. `<current>` is the output of
+`git rev-parse --show-toplevel` in the directory the skill starts in.
 
-# 1. Safe items
+# 1. Fetch
 
-Run `clean-safe`. It deletes every `safe` item without asking, then fast-forwards the default
-branch. It prints the remaining `at-risk` and `keep` items.
+`git fetch --prune origin`.
 
-# 2. At-risk items
+# 2. Find merged branches
 
-For each `at-risk` line, in order:
-1. Run `show <branch>`.
-2. Ask with AskUserQuestion. The question names the branch, its worktree and its origin
-   branch, and states what deleting loses: the uncommitted files, the commits on no remote
-   and the PR state from `show`. Options: **Delete**, **Keep**, **Keep all remaining**.
-3. On **Delete**, run `remove <branch>`. On **Keep all remaining**, skip the rest.
+1. `gh pr list --state merged --limit 500 --json headRefName,headRefOid`.
+2. Keep the PRs whose `headRefName` is a local branch: `git rev-parse -q --verify refs/heads/<branch>`.
+3. Keep a branch only when its tip is an ancestor of the PR's head:
+   `git merge-base --is-ancestor refs/heads/<branch> <headRefOid>`. A branch with commits
+   after the PR head is kept.
 
-The step is done when every `at-risk` item is deleted or kept.
+# 3. Delete
 
-# 3. Report
+For each branch from step 2:
+1. Find its worktree in `git worktree list --porcelain`. If the worktree is `<current>`, keep
+   the branch.
+2. If it has a worktree, run `git worktree remove <path>`. git refuses dirty and locked
+   worktrees. On a refusal, keep the branch.
+3. `git branch -D <branch>`. Record its tip SHA first.
+4. If `refs/remotes/origin/<branch>` exists, run `git push origin --delete <branch>`.
 
-- **Deleted**: one row per `deleted` line with branch, worktree, origin branch and tip SHA.
-  A branch is restored with `git branch <branch> <sha>` until garbage collection removes its
-  commits. Uncommitted files of a removed worktree are not recoverable.
-- **Kept**: each `keep` item and each `at-risk` item left in place, with its reason.
-- The `fast-forward` line and every `note` line.
-- When the current worktree is kept, the command to clean it later from the main checkout:
-  `cd <main checkout> && claude "/clean-task-workspaces"`.
+Do not pass `--force` to any command.
+
+# 4. Fast-forward
+
+`<default>` is `git symbolic-ref --short refs/remotes/origin/HEAD` without `origin/`. If
+`git -C <main> branch --show-current` is `<default>`, run
+`git -C <main> merge --ff-only origin/<default>`.
+
+# 5. Report
+
+- **Deleted**: branch, worktree, origin branch and tip SHA. `git branch <branch> <sha>`
+  restores a branch until garbage collection removes its commits.
+- **Kept**: each branch from step 2 left in place, with the reason or git's error message.
+- **Fast-forward**: the result of step 4.
+- **Remaining**: `git branch -vv` and `git worktree list`.
+- When `<current>` is kept, the command to clean it later:
+  `cd <main> && claude "/clean-task-workspaces"`.
