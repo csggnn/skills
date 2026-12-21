@@ -8,7 +8,6 @@ Agent skills for repository setup and git workflow.
 | `commit-properly` | Commits the changes on the current branch as tested, coherent commits with conventional messages. |
 | `setup-task-workspace` | Creates a git worktree and branch for a Linear or GitHub issue or a plain task summary. |
 | `clean-task-workspaces` | Deletes the local branches whose GitHub PR is merged, with their worktrees and origin branches, then fast-forwards the default branch. Invoked with `/clean-task-workspaces` only. |
-| `open-issue` | Files a bug or task found in the current session as a GitHub issue. |
 | `explore-names` | Explores and selects names for a project, repository or skill in scored rounds that mix exploitation of liked names with exploration of new directions. |
 
 ## Install
