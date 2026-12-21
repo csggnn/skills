@@ -1,5 +1,5 @@
 ---
-name: start-task
+name: setup-task-workspace
 description: Create a git worktree and branch to work on a Linear or GitHub issue or in a plain task summary
 argument-hint: <Linear issue id, e.g. CSG-15, GitHub issue number, e.g. #12, or plain task description>
 allowed-tools: mcp__linear-server__get_issue, mcp__linear-server__save_issue, Bash(gh issue view:*), Bash(gh issue edit:*), Bash(git:*), Bash(cp:*), Bash(ls:*), Bash(cmp:*)
