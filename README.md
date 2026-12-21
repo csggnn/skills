@@ -13,21 +13,32 @@ Agent skills for repository setup and git workflow.
 
 ## Install
 
-With the [skills CLI](https://github.com/vercel-labs/skills):
+With the [skills CLI](https://github.com/vercel-labs/skills), for all projects:
 
 ```
-npx skills add csggnn/skills
+npx skills add csggnn/skills -g --skill '*'
+```
+
+`-g` installs to `~/.agents/skills` and links each skill into the selected agents' skill folders. `--skill '*'` selects every skill in the repository. `-a <agent> -y` replaces the agent prompt, e.g. `-a claude-code -y`.
+
+Update installed skills and install skills added to the repository since:
+
+```
+npx skills update -g --discover
 ```
 
 From a clone, linked so that edits in the clone take effect:
 
 ```
 git clone https://github.com/csggnn/skills ~/Projects/skills
+mkdir -p ~/.agents/skills ~/.claude/skills
 for s in ~/Projects/skills/skills/*/; do
     ln -s "$s" ~/.agents/skills/
     ln -s ~/.agents/skills/"$(basename "$s")" ~/.claude/skills/
 done
 ```
+
+Rerun the loop after a pull to link skills added since. Skills already linked report `File exists`.
 
 ## Layout
 
