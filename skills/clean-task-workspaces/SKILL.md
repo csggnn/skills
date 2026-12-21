@@ -7,43 +7,70 @@ allowed-tools: Bash(git:*), Bash(gh pr list:*)
 
 Run every git command with `git -C <main>`, where `<main>` is the main checkout: the first
 `worktree` line of `git worktree list --porcelain`. `<current>` is the output of
-`git rev-parse --show-toplevel` in the directory the skill starts in.
+`git rev-parse --show-toplevel` in the directory the skill starts in. `<default>` is
+`git symbolic-ref --short refs/remotes/origin/HEAD` without `origin/`, read after step 1.
 
 # 1. Fetch
 
-`git fetch --prune origin`.
+1. `git fetch --prune origin`.
+2. `git remote set-head origin --auto`. This sets `refs/remotes/origin/HEAD` to the remote's
+   current default branch.
 
 # 2. Find merged branches
 
-1. `gh pr list --state merged --limit 500 --json headRefName,headRefOid`.
-2. Keep the PRs whose `headRefName` is a local branch: `git rev-parse -q --verify refs/heads/<branch>`.
-3. Keep a branch only when its tip is an ancestor of the PR's head:
-   `git merge-base --is-ancestor refs/heads/<branch> <headRefOid>`. A branch with commits
-   after the PR head is kept.
+1. List the local branches other than `<default>`:
+   `git for-each-ref --format='%(refname:short)' refs/heads/`.
+2. For each branch, run
+   `gh pr list --state merged --head <branch> --json number,headRefName,headRefOid`. Keep
+   the branches with at least one result.
+3. Keep a branch only when its tip is an ancestor of the head of one of its PRs:
+   `git merge-base --is-ancestor refs/heads/<branch> <headRefOid>`. Exit 0 means ancestor,
+   exit 1 means not an ancestor, any other exit is an error. On an error, run
+   `git fetch origin refs/pull/<number>/head` and check again. `<headRefOid>` in step 3 is
+   the head of the PR that passes this check.
+4. Record each branch dropped in 2.2 or 2.3 with its reason: no merged PR, commits after the
+   PR head, or git's error message from a repeated error.
 
 # 3. Delete
 
 For each branch from step 2:
 1. Find its worktree in `git worktree list --porcelain`. If the worktree is `<current>`, keep
    the branch.
-2. If it has a worktree, run `git worktree remove <path>`. git refuses dirty and locked
-   worktrees. On a refusal, keep the branch.
-3. `git branch -D <branch>`. Record its tip SHA first.
-4. If `refs/remotes/origin/<branch>` exists, run `git push origin --delete <branch>`.
+2. If it has a worktree:
+   1. If `git -C <path> ls-files -v` lists an entry starting with `S`, keep the branch. The
+      skill does not support skip-worktree files.
+   2. List the ignored entries:
+      `git -C <path> ls-files --others --ignored --exclude-standard --directory`.
+   3. Compare each entry with the same path in `<main>`:
+      `git diff --no-index --quiet <main>/<entry> <path>/<entry>`. Exit 0 means identical.
+      Any other exit is a mismatch, including an entry missing from `<main>`.
+   4. If any entry mismatches, show the mismatched entries and ask the user whether to remove
+      the worktree. On no, keep the branch.
+   5. `git worktree remove <path>`. git refuses dirty and locked worktrees. On a refusal,
+      keep the branch.
+3. Record the branch tip SHA.
+4. If `refs/remotes/origin/<branch>` exists:
+   1. Keep the branch unless
+      `git merge-base --is-ancestor refs/remotes/origin/<branch> <headRefOid>` succeeds.
+   2. `git push --force-with-lease=<branch>:<origin sha> origin --delete <branch>`, where
+      `<origin sha>` is `git rev-parse refs/remotes/origin/<branch>`. On a refusal, keep the
+      branch.
+5. `git branch -D <branch>`.
 
-Do not pass `--force` to any command.
+Do not pass `--force` or `-f` to any command. `--force-with-lease` is used only in step 3.4.
 
 # 4. Fast-forward
 
-`<default>` is `git symbolic-ref --short refs/remotes/origin/HEAD` without `origin/`. If
-`git -C <main> branch --show-current` is `<default>`, run
+If `git -C <main> branch --show-current` is `<default>`, run
 `git -C <main> merge --ff-only origin/<default>`.
 
 # 5. Report
 
 - **Deleted**: branch, worktree, origin branch and tip SHA. `git branch <branch> <sha>`
   restores a branch until garbage collection removes its commits.
-- **Kept**: each branch from step 2 left in place, with the reason or git's error message.
+- **Kept**: each local branch left in place, with its reason: no merged PR, commits after
+  the PR head, current worktree, skip-worktree files, mismatched ignored entries the user
+  chose to keep, origin branch with commits after the PR head, or git's error message.
 - **Fast-forward**: the result of step 4.
 - **Remaining**: `git branch -vv` and `git worktree list`.
 - When `<current>` is kept, the command to clean it later:
